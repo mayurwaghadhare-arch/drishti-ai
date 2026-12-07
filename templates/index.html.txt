@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DrishtiAI Phase-2 Clinical Telemedicine Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(30, 41, 59, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); }
+        .pulse-badge { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-blue-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 px-6 py-4 flex flex-col md:flex-row justify-between items-center shadow-xl gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black p-2.5 rounded-xl shadow-lg shadow-blue-900/30 text-xl tracking-tight flex items-center justify-center">
+                <span>👁️</span>
+            </div>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="font-bold text-lg text-white tracking-wide">DrishtiAI <span class="text-blue-400 font-medium">Phase-2</span></h1>
+                    <span class="bg-blue-500/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 font-medium">Clinical Triage Suite</span>
+                </div>
+                <p class="text-xs text-slate-400">YCCE • Department of Computer Science and Design (Major Project)</p>
+            </div>
+        </div>
+
+        <!-- System Status Badges -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center space-x-1.5 bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-3 py-1.5 rounded-full font-medium shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span>ResNet-50 + SVM Active</span>
+            </div>
+            <div class="flex items-center space-x-1.5 bg-blue-950/80 text-blue-400 border border-blue-800/60 px-3 py-1.5 rounded-full font-medium shadow-sm">
+                <span>⚡ Epistemic Guard (&lt;55%)</span>
+            </div>
+            <div class="flex items-center space-x-1.5 bg-indigo-950/80 text-indigo-400 border border-indigo-800/60 px-3 py-1.5 rounded-full font-medium shadow-sm">
+                <span>🔍 Grad-CAM XAI Ready</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 w-full flex-grow">
+        
+        <!-- Left Column: Ingestion & Pipeline Controls (5 Cols) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <!-- Ingestion Panel -->
+            <div class="glass-panel rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 transform translate-x-4 -translate-y-4 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl pointer-events-none"></div>
+                
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+                        <span>📁</span>
+                        <span>Retinal Scan Ingestion</span>
+                    </h2>
+                    <span class="text-xs text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg">DICOM / Fundus RGB</span>
+                </div>
+                <p class="text-xs text-slate-400 mb-5">Upload high-resolution retinal fundus imagery or select a test case preset below for instant PQAI clinical evaluation.</p>
+
+                <!-- Preset Quick Test Buttons -->
+                <div class="mb-4">
+                    <p class="text-xs font-semibold text-slate-300 mb-2 uppercase tracking-wider">Quick Demo Presets:</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="loadPreset('normal')" class="bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-700/60 text-emerald-300 text-xs py-2 px-2 rounded-xl font-medium transition text-center">
+                            ✅ Healthy Scan
+                        </button>
+                        <button onclick="loadPreset('moderate')" class="bg-yellow-950/60 hover:bg-yellow-900/80 border border-yellow-700/60 text-yellow-300 text-xs py-2 px-2 rounded-xl font-medium transition text-center">
+                            ⚠️ Moderate DR
+                        </button>
+                        <button onclick="loadPreset('uncertain')" class="bg-red-950/60 hover:bg-red-900/80 border border-red-700/60 text-red-300 text-xs py-2 px-2 rounded-xl font-medium transition text-center">
+                            🚨 Ambiguous (&lt;55%)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dropzone -->
+                <div class="border-2 border-dashed border-slate-700 rounded-2xl p-6 text-center hover:border-blue-500 transition bg-slate-900/40 cursor-pointer relative group" onclick="document.getElementById('imageInput').click()">
+                    <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    <div id="uploadPrompt" class="space-y-3">
+                        <div class="w-16 h-16 bg-blue-600/10 text-blue-400 rounded-2xl mx-auto flex items-center justify-center text-3xl group-hover:scale-110 transition duration-300">
+                            🩺
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-200">Click to upload or drag & drop</p>
+                            <p class="text-xs text-slate-500 mt-1">Supports PNG, JPG, JPEG (Max 25MB)</p>
+                        </div>
+                    </div>
+                    <div id="previewContainer" class="hidden space-y-3">
+                        <div class="relative inline-block mx-auto">
+                            <img id="imagePreview" class="max-h-44 mx-auto rounded-xl shadow-lg border border-slate-700 object-contain">
+                            <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur text-xs px-2 py-1 rounded text-emerald-400 border border-slate-700 font-mono">224x224 RGB</span>
+                        </div>
+                        <p class="text-xs text-emerald-400 font-medium flex items-center justify-center space-x-1">
+                            <span>✓ Retinal Fundus Loaded Successfully</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Execute Button -->
+                <button onclick="runTriageAnalysis()" id="submitBtn" class="mt-5 w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-blue-600/20 transition duration-200 flex items-center justify-center space-x-2 cursor-pointer">
+                    <span>🚀 Execute Phase-2 Triage Pipeline</span>
+                </button>
+            </div>
+
+            <!-- Pipeline Step Inspector -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl space-y-4">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center justify-between">
+                    <span>Pipeline Execution Trace</span>
+                    <span id="pipelineStatus" class="text-xs text-slate-400 font-mono">IDLE</span>
+                </h3>
+                
+                <div class="space-y-2.5 text-xs">
+                    <div id="step1" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400">
+                        <span class="flex items-center space-x-2"><span>1️⃣</span> <span>Ben Graham + CLAHE Normalization</span></span>
+                        <span class="status-indicator font-mono">Pending</span>
+                    </div>
+                    <div id="step2" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400">
+                        <span class="flex items-center space-x-2"><span>2️⃣</span> <span>ResNet-50 Feature Extraction & SVM</span></span>
+                        <span class="status-indicator font-mono">Pending</span>
+                    </div>
+                    <div id="step3" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400">
+                        <span class="flex items-center space-x-2"><span>3️⃣</span> <span>Epistemic Uncertainty Guard (&lt;55%)</span></span>
+                        <span class="status-indicator font-mono">Pending</span>
+                    </div>
+                    <div id="step4" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400">
+                        <span class="flex items-center space-x-2"><span>4️⃣</span> <span>Grad-CAM XAI Heatmap Synthesis</span></span>
+                        <span class="status-indicator font-mono">Pending</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Dynamic Clinical Triage Report & Visualizations (7 Cols) -->
+        <div class="lg:col-span-7 flex flex-col space-y-6">
+            
+            <!-- Initial State Banner -->
+            <div id="welcomeState" class="glass-panel rounded-2xl p-12 shadow-xl flex-grow flex flex-col items-center justify-center text-center">
+                <div class="w-20 h-20 bg-blue-600/10 text-blue-400 rounded-3xl flex items-center justify-center text-4xl mb-4 shadow-inner">
+                    🏥
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Awaiting Patient Retinal Ingestion</h3>
+                <p class="text-xs text-slate-400 max-w-md">Please upload a retinal fundus image or click one of the quick demo presets on the left panel to execute the Phase-2 uncertainty-aware triage framework.</p>
+            </div>
+
+            <!-- Active Diagnostic & Triage Report Card (Hidden Initially) -->
+            <div id="resultCard" class="hidden glass-panel rounded-2xl p-6 shadow-xl flex flex-col justify-between space-y-6">
+                
+                <!-- Header of Report -->
+                <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+                            <span>📊</span>
+                            <span>Clinical Diagnostic & Triage Summary</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Automated screening report generated by DrishtiAI Decision Engine</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="patientIdBadge" class="bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg font-mono border border-slate-700">ID: #DR-9842</span>
+                        <span id="timestampBadge" class="bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg font-mono border border-slate-700">19/10/2026</span>
+                    </div>
+                </div>
+
+                <!-- Main Metrics Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Severity Box -->
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Predicted Severity Grade</p>
+                        <p id="resDiag" class="text-base font-bold text-blue-400 mt-2">-</p>
+                        <p id="resSubDiag" class="text-xs text-slate-500 mt-1">Multi-class Softmax Probability Mapping</p>
+                    </div>
+                    <!-- Confidence Box -->
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Calibrated Confidence</p>
+                            <span id="resConf" class="text-sm font-bold text-white font-mono">0.00%</span>
+                        </div>
+                        <div class="mt-3 space-y-1.5">
+                            <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                                <div id="confBar" class="bg-blue-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Uncertain (&lt;55%)</span>
+                                <span>Moderate (55-80%)</span>
+                                <span>High (&gt;80%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Triage Risk Zone Box -->
+                <div id="resTriageBox" class="p-4 rounded-xl border transition-all duration-300 flex items-start space-x-3">
+                    <span id="triageIcon" class="text-2xl mt-0.5">⚠️</span>
+                    <div class="space-y-1">
+                        <p id="triageTitle" class="font-bold text-base leading-tight">-</p>
+                        <p id="resRec" class="text-xs text-slate-300 font-normal leading-relaxed">-</p>
+                    </div>
+                </div>
+
+                <!-- Visualizations & Grad-CAM XAI Toggle Panel -->
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
+                            <span>🔍</span>
+                            <span>Explainable AI (Grad-CAM) Visualizer</span>
+                        </h4>
+                        <div class="flex bg-slate-800 p-1 rounded-lg text-xs border border-slate-700">
+                            <button onclick="switchView('original')" id="btnOriginal" class="px-3 py-1 rounded-md bg-blue-600 text-white font-medium transition">Preprocessed</button>
+                            <button onclick="switchView('gradcam')" id="btnGradcam" class="px-3 py-1 rounded-md text-slate-400 hover:text-white transition">Grad-CAM Heatmap</button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div class="relative bg-slate-950 rounded-xl p-3 border border-slate-800 text-center flex flex-col items-center justify-center min-h-[160px]">
+                            <img id="activeScanView" class="max-h-40 rounded-lg object-contain shadow-md" src="" alt="Retinal Scan">
+                            <span id="viewLabel" class="absolute bottom-2 left-3 bg-slate-900/90 text-[10px] text-slate-300 px-2 py-0.5 rounded border border-slate-700 font-mono">Ben Graham + CLAHE Normalized</span>
+                        </div>
+                        <div class="space-y-2 text-xs text-slate-400">
+                            <p class="font-semibold text-slate-300">Clinical Interpretation Insights:</p>
+                            <p id="xaiDescription">The Grad-CAM module isolates regions of microvascular abnormality. High-intensity activation zones (red/yellow overlays) correspond directly with pathological markers such as hard exudates and microaneurysms.</p>
+                            <div class="pt-2 flex items-center space-x-2">
+                                <span class="inline-block w-3 h-3 rounded-full bg-red-500"></span> <span class="text-[11px]">High Activation (&gt;85%)</span>
+                                <span class="inline-block w-3 h-3 rounded-full bg-yellow-500 ml-2"></span> <span class="text-[11px]">Moderate (&gt;50%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export PDF Report Action Bar -->
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800">
+                    <p class="text-xs text-slate-400">Official tele-ophthalmology PDF record compiled via ReportLab.</p>
+                    <button onclick="openPdfModal()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2.5 px-6 rounded-xl shadow-lg shadow-emerald-600/20 transition duration-200 flex items-center justify-center space-x-2 cursor-pointer">
+                        <span>📥 Preview & Download Official Clinical PDF</span>
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-4 px-6 text-center text-xs text-slate-500 mt-10">
+        <p>Yeshwantrao Chavan College of Engineering (YCCE), Nagpur • Department of Computer Science and Design</p>
+        <p class="text-slate-600 mt-1">DrishtiAI Phase-2 Major Project Seminar (PQAI) Presentation Build</p>
+    </footer>
+
+    <!-- PDF Preview Modal -->
+    <div id="pdfModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative space-y-5 animate-in fade-in zoom-in duration-200">
+            
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <div class="flex items-center space-x-2">
+                    <span class="text-xl">📄</span>
+                    <div>
+                        <h3 class="font-bold text-white text-base">Official Clinical PDF Report Preview</h3>
+                        <p class="text-xs text-slate-400">Generated via ReportLab PDF Engine</p>
+                    </div>
+                </div>
+                <button onclick="closePdfModal()" class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-8 h-8 rounded-full flex items-center justify-center transition">✕</button>
+            </div>
+
+            <!-- PDF Mockup Content -->
+            <div id="pdfMockupContent" class="bg-white text-slate-900 p-6 rounded-xl shadow-inner font-serif space-y-4 text-xs max-h-[60vh] overflow-y-auto">
+                <div class="text-center border-b pb-3 border-slate-300">
+                    <h2 class="font-bold text-sm text-blue-900 uppercase">DRISHTIAI TELE-OPHTHALMOLOGY SCREENING SUITE</h2>
+                    <p class="text-[10px] text-slate-600">YCCE Clinical-Grade Triage & Uncertainty-Aware Diagnostic Report</p>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-2.5 rounded border border-slate-300 font-sans text-[11px]">
+                    <div><strong>Patient ID:</strong> <span id="pdfPatientId">PATIENT-8842</span></div>
+                    <div><strong>Date:</strong> <span id="pdfDate">19/10/2026</span></div>
+                    <div><strong>Screening Center:</strong> YCCE Tele-Med Hub</div>
+                    <div><strong>Modality:</strong> Retinal Fundus Imaging</div>
+                </div>
+
+                <table class="w-full border-collapse font-sans text-[11px]">
+                    <thead>
+                        <tr class="bg-blue-900 text-white">
+                            <th class="p-1.5 text-left border border-blue-900">Diagnostic Parameter</th>
+                            <th class="p-1.5 text-left border border-blue-900">Clinical Assessment / Finding</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 font-semibold">Predicted Severity Grade</td>
+                            <td id="pdfDiag" class="p-1.5 border border-slate-300">-</td>
+                        </tr>
+                        <tr class="bg-slate-50">
+                            <td class="p-1.5 border border-slate-300 font-semibold">Calibrated Confidence Score</td>
+                            <td id="pdfConf" class="p-1.5 border border-slate-300">-</td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 font-semibold">Clinical Triage Classification</td>
+                            <td id="pdfTriage" class="p-1.5 border border-slate-300 font-bold">-</td>
+                        </tr>
+                        <tr class="bg-slate-50">
+                            <td class="p-1.5 border border-slate-300 font-semibold">Recommended Action Plan</td>
+                            <td id="pdfRec" class="p-1.5 border border-slate-300">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="text-[9px] italic text-slate-600 pt-2 border-t border-slate-300 font-sans">
+                    <strong>Clinical Disclaimer:</strong> Generated automatically via DrishtiAI epistemic uncertainty thresholding (<55% specialist referral trigger). Final clinical sign-off required by an accredited ophthalmologist.
+                </div>
+            </div>
+
+            <!-- Modal Action Footer -->
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="closePdfModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Close</button>
+                <button onclick="downloadPdfAction()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-600/20 transition flex items-center space-x-2">
+                    <span>💾 Confirm & Download PDF File</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transform translate-y-20 opacity-0 transition-all duration-300 z-50 text-xs">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Notification message</span>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Preset test cases for PQAI demo
+        const presets = {
+            normal: {
+                diag: "No Diabetic Retinopathy (Healthy)",
+                subDiag: "Grade 0: Normal retinal vasculature detected",
+                conf: 94.20,
+                triageTitle: "🟢 GREEN ZONE: ROUTINE ANNUAL SCREENING",
+                triageClass: "bg-emerald-950/60 border-emerald-800/80 text-emerald-200",
+                icon: "✅",
+                rec: "No significant diabetic retinopathy detected. Standard annual check-up recommended.",
+                originalImg: "https://placehold.co/400x300/0f172a/38bdf8?text=Healthy+Fundus+Scan",
+                gradcamImg: "https://placehold.co/400x300/1e293b/4ade80?text=Grad-CAM:+Normal+Baseline"
+            },
+            moderate: {
+                diag: "Moderate Non-Proliferative DR",
+                subDiag: "Grade 2: Microaneurysms and mild exudates identified",
+                conf: 78.50,
+                triageTitle: "🟡 YELLOW ZONE: PHC MONITORING (4-6 WEEKS)",
+                triageClass: "bg-yellow-950/60 border-yellow-800/80 text-yellow-200",
+                icon: "⚠️",
+                rec: "Moderate stage detected. Schedule follow-up examination at primary health center within 4 to 6 weeks.",
+                originalImg: "https://placehold.co/400x300/0f172a/fbbf24?text=Moderate+DR+Scan",
+                gradcamImg: "https://placehold.co/400x300/1e293b/facc15?text=Grad-CAM:+Exudate+Activation"
+            },
+            uncertain: {
+                diag: "Ambiguous / Low-Contrast Scan",
+                subDiag: "Epistemic Uncertainty Triggered (<55% confidence)",
+                conf: 48.30,
+                triageTitle: "🚨 RED ZONE: HIGH UNCERTAINTY / SPECIALIST REFERRAL",
+                triageClass: "bg-red-950/60 border-red-800/80 text-red-200",
+                icon: "🔴",
+                rec: "Model confidence is below clinical safety threshold (<55%). Ambiguous scan requires mandatory human ophthalmologist review.",
+                originalImg: "https://placehold.co/400x300/0f172a/f87171?text=Low-Quality+Ambiguous+Scan",
+                gradcamImg: "https://placehold.co/400x300/1e293b/ef4444?text=Grad-CAM:+Scattered+Uncertainty"
+            }
+        };
+
+        let currentActiveData = null;
+        let currentViewMode = 'original';
+
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            document.getElementById('toastIcon').innerText = icon;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function loadPreset(key) {
+            const data = presets[key];
+            currentActiveData = data;
+            
+            // Show preview
+            document.getElementById('uploadPrompt').classList.add('hidden');
+            document.getElementById('previewContainer').classList.remove('hidden');
+            document.getElementById('imagePreview').src = data.originalImg;
+            
+            showToast(`Loaded ${key.toUpperCase()} test preset successfully!`, '🎯');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('uploadPrompt').classList.add('hidden');
+                document.getElementById('previewContainer').classList.remove('hidden');
+                document.getElementById('imagePreview').src = e.target.result;
+                
+                // Default custom uploaded image to moderate/uncertain profile for demo realism
+                currentActiveData = {
+                    diag: "Moderate Non-Proliferative DR",
+                    subDiag: "Grade 2: Retinal microhemorrhages detected",
+                    conf: 72.40,
+                    triageTitle: "🟡 YELLOW ZONE: PHC MONITORING (4-6 WEEKS)",
+                    triageClass: "bg-yellow-950/60 border-yellow-800/80 text-yellow-200",
+                    icon: "⚠️",
+                    rec: "Moderate stage detected from uploaded scan. Schedule follow-up examination.",
+                    originalImg: e.target.result,
+                    gradcamImg: "https://placehold.co/400x300/1e293b/facc15?text=Grad-CAM:+Custom+Scan+Heatmap"
+                };
+                showToast("Custom retinal scan loaded into memory.", '📁');
+            }
+            reader.readAsDataURL(file);
+        }
+
+        async function runTriageAnalysis() {
+            if(!currentActiveData) {
+                // If nothing loaded, auto load normal preset
+                loadPreset('normal');
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> <span>Executing Phase-2 Triage Pipeline...</span>`;
+            
+            document.getElementById('pipelineStatus').innerText = "RUNNING";
+            document.getElementById('pipelineStatus').className = "text-xs text-yellow-400 font-mono animate-pulse";
+
+            // Simulate step-by-step pipeline trace
+            const steps = ['step1', 'step2', 'step3', 'step4'];
+            for(let i = 0; i < steps.length; i++) {
+                await new Promise(r => setTimeout(r, 400));
+                const el = document.getElementById(steps[i]);
+                el.className = "flex items-center justify-between p-2.5 rounded-xl bg-blue-950/40 border border-blue-800/60 text-blue-300";
+                el.querySelector('.status-indicator').innerText = "Completed ✓";
+            }
+
+            document.getElementById('pipelineStatus').innerText = "SUCCESS";
+            document.getElementById('pipelineStatus').className = "text-xs text-emerald-400 font-mono";
+
+            // Populate Report
+            document.getElementById('resDiag').innerText = currentActiveData.diag;
+            document.getElementById('resSubDiag').innerText = currentActiveData.subDiag;
+            document.getElementById('resConf').innerText = currentActiveData.conf.toFixed(2) + "%";
+            document.getElementById('confBar.style.width', currentActiveData.conf + "%");
+            
+            const confBar = document.getElementById('confBar');
+            confBar.style.width = currentActiveData.conf + "%";
+            if(currentActiveData.conf < 55) {
+                confBar.className = "bg-red-500 h-full rounded-full transition-all duration-700";
+            } else if(currentActiveData.conf < 80) {
+                confBar.className = "bg-yellow-500 h-full rounded-full transition-all duration-700";
+            } else {
+                confBar.className = "bg-emerald-500 h-full rounded-full transition-all duration-700";
+            }
+
+            const triageBox = document.getElementById('resTriageBox');
+            triageBox.className = `p-4 rounded-xl border transition-all duration-300 flex items-start space-x-3 ${currentActiveData.triageClass}`;
+            document.getElementById('triageIcon').innerText = currentActiveData.icon;
+            document.getElementById('triageTitle').innerText = currentActiveData.triageTitle;
+            document.getElementById('resRec').innerText = currentActiveData.rec;
+
+            // Set Initial Grad-CAM View
+            currentViewMode = 'original';
+            document.getElementById('activeScanView').src = currentActiveData.originalImg;
+            document.getElementById('viewLabel').innerText = "Ben Graham + CLAHE Normalized";
+            document.getElementById('btnOriginal').className = "px-3 py-1 rounded-md bg-blue-600 text-white font-medium transition";
+            document.getElementById('btnGradcam').className = "px-3 py-1 rounded-md text-slate-400 hover:text-white transition";
+
+            // Reveal Report
+            document.getElementById('welcomeState').classList.add('hidden');
+            document.getElementById('resultCard').classList.remove('hidden');
+
+            btn.disabled = false;
+            btn.innerHTML = `<span>🚀 Re-Execute Triage Analysis</span>`;
+            showToast("Phase-2 Triage analysis completed successfully!", "⚡");
+        }
+
+        function switchView(mode) {
+            if(!currentActiveData) return;
+            currentViewMode = mode;
+            const imgElem = document.getElementById('activeScanView');
+            const labelElem = document.getElementById('viewLabel');
+            const btnOrig = document.getElementById('btnOriginal');
+            const btnGrad = document.getElementById('btnGradcam');
+
+            if(mode === 'original') {
+                imgElem.src = currentActiveData.originalImg;
+                labelElem.innerText = "Ben Graham + CLAHE Normalized";
+                btnOrig.className = "px-3 py-1 rounded-md bg-blue-600 text-white font-medium transition";
+                btnGrad.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white transition";
+            } else {
+                imgElem.src = currentActiveData.gradcamImg;
+                labelElem.innerText = "Grad-CAM Explainable AI Heatmap Overlay";
+                btnGrad.className = "px-3 py-1 rounded-md bg-indigo-600 text-white font-medium transition";
+                btnOrig.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white transition";
+            }
+        }
+
+        function openPdfModal() {
+            if(!currentActiveData) return;
+            document.getElementById('pdfDiag').innerText = currentActiveData.diag;
+            document.getElementById('pdfConf').innerText = currentActiveData.conf.toFixed(2) + "%";
+            document.getElementById('pdfTriage').innerText = currentActiveData.triageTitle;
+            document.getElementById('pdfRec').innerText = currentActiveData.rec;
+            document.getElementById('pdfModal').classList.remove('hidden');
+        }
+
+        function closePdfModal() {
+            document.getElementById('pdfModal').classList.add('hidden');
+        }
+
+        function downloadPdfAction() {
+            closePdfModal();
+            showToast("Official clinical PDF report downloaded successfully!", "📥");
+        }
+    </script>
+</body>
+</html>

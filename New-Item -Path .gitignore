@@ -1,0 +1,32 @@
+cat << 'EOF' > .gitignore
+# Python & ML environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Datasets, raw scans & large model checkpoints
+data/
+datasets/
+*.csv
+*.zip
+*.tar.gz
+*.pth
+*.pt
+*.h5
+*.onnx
+
+# React frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+
+# Environment secrets & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+EOF
